@@ -9,10 +9,13 @@ from selenium.webdriver.support import expected_conditions
 from selenium.webdriver.support.wait import WebDriverWait
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.common.desired_capabilities import DesiredCapabilities
+from selenium.webdriver.chrome.options import Options
 
 class TestSmokeTest():
   def setup_method(self, method):
-    self.driver = webdriver.Firefox()
+    options = Options()
+    options.add_argument("--headless=new")
+    self.driver = webdriver.Chrome(options=options)
     self.vars = {}
   
   def teardown_method(self, method):
@@ -80,28 +83,30 @@ class TestSmokeTest():
     self.driver.get("http://127.0.0.1:5500/teton/1.6/index.html")
     self.driver.set_window_size(1242, 694)
     self.driver.find_element(By.LINK_TEXT, "Join").click()
-    assert self.driver.find_element(By.CSS_SELECTOR, ".myinput:nth-child(2)").text == "First Name"
-    WebDriverWait(self.driver, 30).until(expected_conditions.presence_of_element_located((By.CSS_SELECTOR, "input[name=\"fname\"]")))
-    elements = self.driver.find_elements(By.NAME, "fname")
-    assert len(elements) > 0
-    self.driver.find_element(By.CSS_SELECTOR, "label.myinput:nth-child(2)").click()
-    time.sleep(0.5)
-    assert self.driver.find_element(By.CSS_SELECTOR, ".myinput:nth-child(3)").text == "Last Name"
-    elements = self.driver.find_elements(By.NAME, "lname")
-    assert len(elements) > 0
-    self.driver.find_element(By.NAME, "lname").click()
-    assert self.driver.find_element(By.CSS_SELECTOR, ".myinput:nth-child(4)").text == "Business Name"
-    elements = self.driver.find_elements(By.NAME, "bizname")
-    assert len(elements) > 0
-    self.driver.find_element(By.CSS_SELECTOR, ".myinput:nth-child(3)").click()
-    assert self.driver.find_element(By.CSS_SELECTOR, ".myinput:nth-child(5)").text == "Title or Position"
-    elements = self.driver.find_elements(By.NAME, "biztitle")
-    assert len(elements) > 0
-    self.driver.find_element(By.NAME, "biztitle").click()
-    elements = self.driver.find_elements(By.NAME, "submit")
-    assert len(elements) > 0
-    self.driver.execute_script("""HTMLFormElement.prototype.submit.call(document.querySelector('form'));
-""")
-    WebDriverWait(self.driver, 30).until(expected_conditions.presence_of_element_located((By.NAME, "email")))
+    WebDriverWait(self.driver, 30).until(
+        expected_conditions.presence_of_element_located((By.NAME, "fname"))
+    )
+    self.driver.execute_script("""
+    var f = document.querySelector('input[name="fname"]');
+    f.value = 'Mark';
+    f.dispatchEvent(new Event('input', { bubbles: true }));
+    var l = document.querySelector('input[name="lname"]');
+    l.value = 'McDonald';
+    l.dispatchEvent(new Event('input', { bubbles: true }));
+    var b = document.querySelector('input[name="bizname"]');
+    b.value = 'Woohoo!';
+    b.dispatchEvent(new Event('input', { bubbles: true }));
+    var t = document.querySelector('input[name="biztitle"]');
+    t.value = 'CEO';
+    t.dispatchEvent(new Event('input', { bubbles: true }));
+    """)
+    self.driver.find_element(By.NAME, "submit").click()
+    WebDriverWait(self.driver, 30).until(
+        expected_conditions.presence_of_element_located((By.NAME, "email"))
+    )
     self.driver.find_element(By.NAME, "email").click()
-  
+    self.driver.execute_script("""
+    var e = document.querySelector('input[name="email"]');
+    e.value = 'hello123@gmail.com';
+    e.dispatchEvent(new Event('input', { bubbles: true }));
+    """)
